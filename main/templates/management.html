@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Руководство — My Company{% endblock %}
+
+{% block content %}
+
+<style>
+    .management-intro {
+        margin-bottom: 30px;
+    }
+
+    .management-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 20px;
+    }
+
+    .manager-card {
+        background: #f5f8fc;
+        border: 1px solid #e3eaf1;
+        border-radius: 10px;
+        padding: 25px;
+        text-align: center;
+    }
+
+    .manager-avatar {
+        width: 75px;
+        height: 75px;
+        border-radius: 50%;
+        background: #24679d;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 18px;
+        font-size: 25px;
+        font-weight: bold;
+    }
+
+    .manager-card h2 {
+        font-size: 19px;
+        color: #173c60;
+        margin-bottom: 10px;
+    }
+
+    .manager-position {
+        color: #24679d;
+        font-size: 14px;
+    }
+</style>
+
+<h1>Руководство компании</h1>
+
+<div class="management-intro">
+    <p>
+        Наша команда управления отвечает за развитие компании,
+        организацию работы и достижение поставленных целей.
+    </p>
+</div>
+
+<div class="management-grid">
+
+    <div class="manager-card">
+        <div class="manager-avatar">МО</div>
+        <h2>Мария Орлова</h2>
+        <div class="manager-position">
+            Генеральный директор
+        </div>
+    </div>
+
+    <div class="manager-card">
+        <div class="manager-avatar">ДС</div>
+        <h2>Дмитрий Соколов</h2>
+        <div class="manager-position">
+            Руководитель развития
+        </div>
+    </div>
+
+    <div class="manager-card">
+        <div class="manager-avatar">ЕП</div>
+        <h2>Елена Павлова</h2>
+        <div class="manager-position">
+            Финансовый директор
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

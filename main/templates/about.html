@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}О компании — My Company{% endblock %}
+
+{% block content %}
+
+<style>
+    .about-section {
+        margin-bottom: 30px;
+    }
+
+    .about-section h2 {
+        color: #173c60;
+        margin-bottom: 15px;
+        font-size: 22px;
+    }
+
+    .about-values {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 17px;
+        margin-top: 20px;
+    }
+
+    .value-card {
+        background: #f5f8fc;
+        padding: 22px;
+        border-radius: 9px;
+        border: 1px solid #e3eaf1;
+    }
+
+    .value-card h3 {
+        color: #24679d;
+        margin-bottom: 10px;
+    }
+</style>
+
+<h1>О нашей компании</h1>
+
+<section class="about-section">
+
+    <h2>Кто мы?</h2>
+
+    <p>
+        My Company — современная компания, ориентированная
+        на развитие, качество работы и достижение результатов.
+    </p>
+
+    <p>
+        Мы стремимся создавать эффективные решения,
+        поддерживать профессиональные отношения
+        и постоянно совершенствовать свою деятельность.
+    </p>
+
+</section>
+
+<section class="about-section">
+
+    <h2>Наша миссия</h2>
+
+    <p>
+        Наша главная задача — предоставлять качественные услуги,
+        развивать новые идеи и создавать долгосрочные отношения
+        с клиентами и партнёрами.
+    </p>
+
+</section>
+
+<section class="about-section">
+
+    <h2>Наши ценности</h2>
+
+    <div class="about-values">
+
+        <div class="value-card">
+            <h3>Качество</h3>
+            <p>Мы уделяем внимание качеству каждого результата.</p>
+        </div>
+
+        <div class="value-card">
+            <h3>Развитие</h3>
+            <p>Мы стремимся к постоянному совершенствованию.</p>
+        </div>
+
+        <div class="value-card">
+            <h3>Ответственность</h3>
+            <p>Мы серьёзно относимся к своей работе.</p>
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

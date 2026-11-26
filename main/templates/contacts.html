@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Контакты — My Company{% endblock %}
+
+{% block content %}
+
+<style>
+    .contacts-intro {
+        margin-bottom: 30px;
+    }
+
+    .contacts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 18px;
+    }
+
+    .contact-card {
+        background: #f5f8fc;
+        border: 1px solid #e3eaf1;
+        padding: 25px;
+        border-radius: 10px;
+    }
+
+    .contact-card h2 {
+        color: #24679d;
+        font-size: 19px;
+        margin-bottom: 15px;
+    }
+
+    .contact-card p {
+        overflow-wrap: anywhere;
+    }
+</style>
+
+<h1>Контакты</h1>
+
+<div class="contacts-intro">
+    <p>
+        Свяжитесь с нами, если у вас есть вопросы,
+        предложения или желание сотрудничать.
+    </p>
+</div>
+
+<div class="contacts-grid">
+
+    <div class="contact-card">
+        <h2>Электронная почта</h2>
+        <p>contact@mycompany.example</p>
+    </div>
+
+    <div class="contact-card">
+        <h2>Телефон</h2>
+        <p>+34 000 000 000</p>
+    </div>
+
+    <div class="contact-card">
+        <h2>Адрес</h2>
+        <p>Испания</p>
+        <p>Адрес офиса будет добавлен позже.</p>
+    </div>
+
+    <div class="contact-card">
+        <h2>Рабочее время</h2>
+        <p>Понедельник — Пятница</p>
+        <p>09:00 — 18:00</p>
+    </div>
+
+</div>
+
+{% endblock %}

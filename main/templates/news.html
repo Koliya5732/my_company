@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Новости — My Company{% endblock %}
+
+{% block content %}
+
+<style>
+    .news-intro {
+        margin-bottom: 30px;
+    }
+
+    .news-item {
+        background: #f5f8fc;
+        border-left: 4px solid #24679d;
+        padding: 22px;
+        margin-bottom: 18px;
+        border-radius: 7px;
+    }
+
+    .news-date {
+        color: #24679d;
+        font-size: 13px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    .news-item h2 {
+        font-size: 21px;
+        margin-bottom: 12px;
+        color: #173c60;
+    }
+</style>
+
+<h1>Новости компании</h1>
+
+<div class="news-intro">
+    <p>
+        Здесь вы можете ознакомиться с последними событиями,
+        обновлениями и достижениями нашей компании.
+    </p>
+</div>
+
+<div class="news-item">
+    <div class="news-date">20 ноября 2026</div>
+    <h2>Новые возможности развития</h2>
+    <p>
+        Компания продолжает развивать свои направления
+        и работать над новыми проектами.
+    </p>
+</div>
+
+<div class="news-item">
+    <div class="news-date">15 ноября 2026</div>
+    <h2>Обновление нашей деятельности</h2>
+    <p>
+        Мы продолжаем совершенствовать рабочие процессы
+        и улучшать качество предоставляемых услуг.
+    </p>
+</div>
+
+<div class="news-item">
+    <div class="news-date">5 ноября 2026</div>
+    <h2>Планы на будущее</h2>
+    <p>
+        Наша компания ставит перед собой новые цели
+        и планирует дальнейшее развитие.
+    </p>
+</div>
+
+{% endblock %}

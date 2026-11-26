@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Главная — My Company{% endblock %}
+
+{% block content %}
+
+<style>
+    .hero {
+        text-align: center;
+        padding: 45px 20px;
+        background: #eaf3fb;
+        border-radius: 12px;
+        margin-bottom: 30px;
+    }
+
+    .hero h1 {
+        font-size: 34px;
+        margin-bottom: 18px;
+    }
+
+    .hero p {
+        max-width: 650px;
+        margin: 0 auto 25px;
+    }
+
+    .hero-button {
+        display: inline-block;
+        padding: 13px 25px;
+        background: #24679d;
+        color: white;
+        text-decoration: none;
+        border-radius: 7px;
+    }
+
+    .home-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 18px;
+    }
+
+    .home-card {
+        padding: 23px;
+        background: #f5f8fc;
+        border-radius: 10px;
+        border: 1px solid #e3eaf1;
+    }
+
+    .home-card h3 {
+        margin-bottom: 12px;
+        color: #173c60;
+    }
+</style>
+
+<section class="hero">
+    <h1>Добро пожаловать в My Company!</h1>
+
+    <p>
+        Мы — современная компания, которая стремится к развитию,
+        качественной работе и созданию новых возможностей.
+    </p>
+
+    <a href="{% url 'about' %}" class="hero-button">
+        О нашей компании
+    </a>
+</section>
+
+<h2 style="margin-bottom: 20px;">Наши основные направления</h2>
+
+<div class="home-cards">
+
+    <div class="home-card">
+        <h3>Новости</h3>
+        <p>Последние события и новости нашей компании.</p>
+    </div>
+
+    <div class="home-card">
+        <h3>Руководство</h3>
+        <p>Познакомьтесь с командой управления компании.</p>
+    </div>
+
+    <div class="home-card">
+        <h3>О компании</h3>
+        <p>Узнайте больше о нашей деятельности и целях.</p>
+    </div>
+
+    <div class="home-card">
+        <h3>Контакты</h3>
+        <p>Информация для связи с нашей компанией.</p>
+    </div>
+
+</div>
+
+{% endblock %}

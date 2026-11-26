@@ -10,7 +10,11 @@ urlpatterns = [
     path('contacts/', views.contacts, name='contacts'),
     path('contact/', views.contacts, name='contact'),
 
-    # Catch-all для неправильных адресов
+    # Подразделы контактов
+    path('contacts/<str:country>', views.contact_country, name='contact-country'),
+    path('contacts/<str:country>/', views.contact_country, name='contact-country-slash'),
+
+    # Catch-all
     path('news/<path:rest>', views.news, name='news-catchall'),
     path('management/<path:rest>', views.management, name='management-catchall'),
     path('about/<path:rest>', views.about, name='about-catchall'),

@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ country.title }} — My Company{% endblock %}
+
+{% block content %}
+
+<style>
+    .country-card {
+        background: #f5f8fc;
+        border-left: 4px solid #24679d;
+        padding: 25px;
+        border-radius: 9px;
+        margin-top: 25px;
+    }
+
+    .country-card h2 {
+        color: #173c60;
+        margin-bottom: 20px;
+    }
+
+    .country-info {
+        margin-bottom: 17px;
+    }
+
+    .country-info strong {
+        color: #173c60;
+    }
+
+    .back-link {
+        display: inline-block;
+        margin-top: 25px;
+        padding: 12px 20px;
+        background: #24679d;
+        color: white;
+        text-decoration: none;
+        border-radius: 7px;
+    }
+
+    .back-link:hover {
+        background: #173c60;
+    }
+</style>
+
+<h1>Контакты: {{ country.title }}</h1>
+
+<p>
+    Контактная информация нашего представительства
+    в стране {{ country.title }}.
+</p>
+
+<div class="country-card">
+
+    <h2>Наш офис — {{ country.city }}</h2>
+
+    <div class="country-info">
+        <strong>Страна:</strong>
+        {{ country.title }}
+    </div>
+
+    <div class="country-info">
+        <strong>Город:</strong>
+        {{ country.city }}
+    </div>
+
+    <div class="country-info">
+        <strong>Адрес:</strong>
+        {{ country.address }}
+    </div>
+
+    <div class="country-info">
+        <strong>Телефон:</strong>
+        {{ country.phone }}
+    </div>
+
+    <div class="country-info">
+        <strong>Email:</strong>
+        {{ country.email }}
+    </div>
+
+</div>
+
+<a href="{% url 'contacts' %}" class="back-link">
+    Вернуться к контактам
+</a>
+
+{% endblock %}

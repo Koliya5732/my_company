@@ -31,6 +31,30 @@
     .contact-card p {
         overflow-wrap: anywhere;
     }
+
+    .country-links {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 15px;
+        margin-top: 20px;
+    }
+
+    .country-links a {
+        display: block;
+        padding: 18px;
+        text-align: center;
+        background: #eaf3fb;
+        color: #173c60;
+        text-decoration: none;
+        border-radius: 8px;
+        font-weight: bold;
+        transition: 0.3s;
+    }
+
+    .country-links a:hover {
+        background: #24679d;
+        color: white;
+    }
 </style>
 
 <h1>Контакты</h1>
@@ -57,7 +81,6 @@
     <div class="contact-card">
         <h2>Адрес</h2>
         <p>Испания</p>
-        <p>Адрес офиса будет добавлен позже.</p>
     </div>
 
     <div class="contact-card">
@@ -65,6 +88,26 @@
         <p>Понедельник — Пятница</p>
         <p>09:00 — 18:00</p>
     </div>
+
+</div>
+
+<h2 style="margin-top: 35px;">Наши представительства</h2>
+
+<p>Выберите страну, чтобы посмотреть контактную информацию.</p>
+
+<div class="country-links">
+
+    <a href="{% url 'contact-country' 'france' %}">
+        Франция
+    </a>
+
+    <a href="{% url 'contact-country' 'ukraine' %}">
+        Украина
+    </a>
+
+    <a href="{% url 'contact-country' 'austria' %}">
+        Австрия
+    </a>
 
 </div>
 

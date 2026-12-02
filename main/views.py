@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 
 
 def home(request):
@@ -51,8 +51,11 @@ def contact_country(request, country):
     information = countries.get(country.lower())
 
     if information is None:
-        return render(request, 'contacts.html')
+        return redirect('contacts')
 
     return render(request, 'contact_country.html', {
         'country': information
     })
+
+def unknown_section(request, unknown_path):
+    return redirect('home')

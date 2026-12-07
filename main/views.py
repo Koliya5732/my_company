@@ -59,3 +59,63 @@ def contact_country(request, country):
 
 def unknown_section(request, unknown_path):
     return redirect('home')
+
+
+from dataclasses import dataclass
+
+
+@dataclass
+class Project:
+    name: str
+    description: str
+    price: float
+    completed: bool
+
+
+def practice_page(request):
+    projects = [
+        Project(
+            name="Корпоративний сайт",
+            description="Створення сайту для компанії",
+            price=850,
+            completed=True
+        ),
+        Project(
+            name="Інтернет-магазин",
+            description="Розробка онлайн-магазину",
+            price=1200,
+            completed=False
+        ),
+        Project(
+            name="Система обліку",
+            description="Автоматизація роботи підприємства",
+            price=650,
+            completed=True
+        ),
+    ]
+
+    company_data = {
+        "name": "Моя компанія",
+        "description": "Ми створюємо сучасні цифрові рішення.",
+        "year": 2026,
+        "projects": projects,
+        "contacts": {
+            "email": "info@company.com",
+            "phone": "+34 600 000 000",
+            "city": "Pineda de Mar",
+        },
+        "advantages": [
+            "Якісна робота",
+            "Досвідчена команда",
+            "Підтримка клієнтів",
+        ],
+    }
+
+    context = {
+        "company": company_data,
+        "page_title": "Наші проєкти",
+    }
+
+    return render(request, "main/practice.html", context)
+
+

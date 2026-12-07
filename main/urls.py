@@ -20,4 +20,5 @@ urlpatterns = [
     path('about/<path:rest>', views.about, name='about-catchall'),
     path('contacts/<path:rest>', views.contacts, name='contacts-catchall'),
     path('contact/<path:rest>', views.contacts, name='contact-catchall'),
+    path("practice/", views.practice_page, name="practice"),
 ]

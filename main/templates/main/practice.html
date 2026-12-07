@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load company_filters %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<h1>{{ company.name }}</h1>
+<p>{{ company.description }}</p>
+
+{% with projects_count=company.projects|length %}
+    <h2>Наші проєкти</h2>
+    <p>Кількість проєктів: {{ projects_count }}</p>
+
+    {% if projects_count > 0 %}
+        {% for project in company.projects %}
+            <article>
+                <h3>{{ project.name }}</h3>
+                <p>{{ project.description }}</p>
+                <p>Вартість: {{ project.price|format_price }}</p>
+
+                {% if project.completed %}
+                    <p>Статус: Завершено</p>
+                {% else %}
+                    <p>Статус: У процесі</p>
+                {% endif %}
+            </article>
+        {% endfor %}
+    {% else %}
+        <p>Поки що проєктів немає.</p>
+    {% endif %}
+{% endwith %}
+
+<h2>Наші переваги</h2>
+<ul>
+    {% for advantage in company.advantages %}
+        <li>{{ advantage }}</li>
+    {% endfor %}
+</ul>
+
+<h2>Контактна інформація</h2>
+<p>Місто: {{ company.contacts.city }}</p>
+<p>Email: {{ company.contacts.email }}</p>
+<p>Телефон: {{ company.contacts.phone }}</p>
+
+{% endblock %}

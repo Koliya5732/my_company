@@ -549,3 +549,45 @@
     padding: 20px;
   }
 }
+
+
+.services-count {
+  margin: 20px 0;
+  color: #777;
+  text-align: center;
+}
+
+.service-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 30px 0;
+}
+
+.pagination-button {
+  min-width: 42px;
+  padding: 10px 15px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: white;
+  color: #333;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.pagination-button:hover:not(:disabled) {
+  background: #eeeeee;
+}
+
+.pagination-button.active {
+  background: #252525;
+  color: white;
+  border-color: #252525;
+}
+
+.pagination-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

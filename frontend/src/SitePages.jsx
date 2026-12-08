@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
@@ -268,7 +269,61 @@ export function AboutPage() {
 }
 
 export function ServicesPage() {
-  const { items, loading, error } = useApiList('/api/services/')
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const [totalCount, setTotalCount] = useState(0)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadServices() {
+      try {
+        setLoading(true)
+        setError('')
+
+        const response = await fetch(`/api/services/?page=${page}`, {
+          headers: { Accept: 'application/json' },
+        })
+
+        if (!response.ok) {
+          throw new Error(`Ошибка сервера: ${response.status}`)
+        }
+
+        const data = await response.json()
+
+        const results = Array.isArray(data)
+          ? data
+          : data.results || []
+
+        if (active) {
+          setItems(results)
+          setTotalCount(
+            Array.isArray(data)
+              ? data.length
+              : Number(data.count ?? results.length)
+          )
+        }
+      } catch (err) {
+        if (active) {
+          setError(err.message)
+        }
+      } finally {
+        if (active) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadServices()
+
+    return () => {
+      active = false
+    }
+  }, [page])
+
+  const totalPages = Math.ceil(totalCount / 24)
 
   return (
     <>
@@ -280,32 +335,77 @@ export function ServicesPage() {
       <ApiStatus loading={loading} error={error} />
 
       {!loading && !error && (
-        <div className="services-grid">
-          {items.map((service) => (
-            <article className="service-card" key={service.id}>
-              {service.image ? (
-                <img
-                  src={service.image}
-                  alt={service.title}
-                  className="service-image"
-                />
-              ) : (
-                <div className="service-image-placeholder">
-                  MY COMPANY
+        <>
+          <div className="services-count">
+            Всего услуг: {totalCount}. Страница {page} из {totalPages || 1}.
+          </div>
+
+          <div className="services-grid">
+            {items.map((service) => (
+              <article className="service-card" key={service.id}>
+                {service.image ? (
+                  <img
+                    src={service.image}
+                    alt={service.title}
+                    className="service-image"
+                  />
+                ) : (
+                  <div className="service-image-placeholder">
+                    MY COMPANY
+                  </div>
+                )}
+
+                <div className="service-info">
+                  <h2>{service.title}</h2>
+                  <p>{service.description}</p>
                 </div>
-              )}
+              </article>
+            ))}
 
-              <div className="service-info">
-                <h2>{service.title}</h2>
-                <p>{service.description}</p>
-              </div>
-            </article>
-          ))}
+            {items.length === 0 && (
+              <p>Сейчас нет доступных услуг.</p>
+            )}
+          </div>
 
-          {items.length === 0 && (
-            <p>Сейчас нет доступных услуг.</p>
+          {totalPages > 1 && (
+            <nav className="service-pagination" aria-label="Страницы услуг">
+              <button
+                type="button"
+                className="pagination-button"
+                disabled={page === 1}
+                onClick={() => setPage((previous) => previous - 1)}
+              >
+                Назад
+              </button>
+
+              {Array.from(
+                { length: totalPages },
+                (_, index) => index + 1
+              ).map((pageNumber) => (
+                <button
+                  type="button"
+                  key={pageNumber}
+                  className={`pagination-button ${
+                    page === pageNumber ? 'active' : ''
+                  }`}
+                  aria-current={page === pageNumber ? 'page' : undefined}
+                  onClick={() => setPage(pageNumber)}
+                >
+                  {pageNumber}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="pagination-button"
+                disabled={page === totalPages}
+                onClick={() => setPage((previous) => previous + 1)}
+              >
+                Далее
+              </button>
+            </nav>
           )}
-        </div>
+        </>
       )}
 
       <section className="service-contact">

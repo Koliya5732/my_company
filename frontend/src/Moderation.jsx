@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import {
   LayoutDashboard, Briefcase, Folder, Users, User,
   MessageSquare, Plus, Search, Pencil, Trash2,
-  LogOut, RefreshCw, X, ShieldCheck, ArrowUpRight,
+  LogOut, RefreshCw, X, ShieldCheck,
   CheckCircle2, AlertCircle, LockKeyhole
 } from 'lucide-react'
 import './App.css'
@@ -115,12 +115,21 @@ const EMPTY_DATA = {
   reviews: [],
 }
 
+const EMPTY_COUNTS = {
+  services: 0,
+  projects: 0,
+  employees: 0,
+  clients: 0,
+  reviews: 0,
+}
+
 function makeFormValues(entityKey, item, data) {
   const values = {}
 
   ENTITIES[entityKey].fields.forEach(field => {
     if (item) {
-      values[field.name] = field.type === 'file' ? null : item[field.name] ?? ''
+      values[field.name] =
+        field.type === 'file' ? null : item[field.name] ?? ''
     } else if (field.type === 'checkbox') {
       values[field.name] = false
     } else if (field.type === 'select') {
@@ -155,9 +164,19 @@ function App() {
   const [loginError, setLoginError] = useState('')
   const [loadingLogin, setLoadingLogin] = useState(false)
 
+  // Первые страницы справочников используются в выпадающих списках.
   const [data, setData] = useState(EMPTY_DATA)
-  const [activeEntity, setActiveEntity] = useState('services')
+  const [entityCounts, setEntityCounts] = useState(EMPTY_COUNTS)
+
+  // Данные выбранного раздела загружаются отдельно с поиском и пагинацией.
+  const [rows, setRows] = useState([])
+  const [totalCount, setTotalCount] = useState(0)
+  const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [loadingData, setLoadingData] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  const [activeEntity, setActiveEntity] = useState('services')
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [formValues, setFormValues] = useState({})
@@ -169,9 +188,8 @@ function App() {
     Authorization: `Token ${token}`,
   }
 
+  // Загружает первые страницы справочников и общее количество записей.
   const loadData = useCallback(async () => {
-    const result = {}
-
     const entries = await Promise.all(
       Object.entries(ENTITIES).map(async ([key, entity]) => {
         const response = await fetch(entity.endpoint, {
@@ -183,16 +201,104 @@ function App() {
         }
 
         const json = await response.json()
-        return [key, Array.isArray(json) ? json : json.results || []]
+
+        return [
+          key,
+          {
+            rows: Array.isArray(json) ? json : json.results || [],
+            count: Array.isArray(json)
+              ? json.length
+              : Number(json.count ?? 0),
+          },
+        ]
       })
     )
 
-    entries.forEach(([key, rows]) => {
-      result[key] = rows
+    const newData = { ...EMPTY_DATA }
+    const newCounts = { ...EMPTY_COUNTS }
+
+    entries.forEach(([key, result]) => {
+      newData[key] = result.rows
+      newCounts[key] = result.count
     })
 
-    setData(result)
+    setData(newData)
+    setEntityCounts(newCounts)
   }, [token])
+
+  // Загружает записи активного раздела с серверным поиском и пагинацией.
+  useEffect(() => {
+    if (!token) return
+
+    let active = true
+
+    async function loadCurrentPage() {
+      try {
+        setLoadingData(true)
+        setError('')
+
+        const params = new URLSearchParams()
+        params.set('page', String(page))
+
+        if (search.trim()) {
+          params.set('search', search.trim())
+        }
+
+        const endpoint = ENTITIES[activeEntity].endpoint
+        const response = await fetch(`${endpoint}?${params.toString()}`, {
+          headers: {
+            Authorization: `Token ${token}`,
+            Accept: 'application/json',
+          },
+        })
+
+        if (!response.ok) {
+          throw new Error(
+            `Не удалось загрузить раздел: ${response.status}`
+          )
+        }
+
+        const json = await response.json()
+        const resultRows = Array.isArray(json)
+          ? json
+          : json.results || []
+
+        const resultCount = Array.isArray(json)
+          ? json.length
+          : Number(json.count ?? resultRows.length)
+
+        if (!active) return
+
+        const lastPage = Math.max(1, Math.ceil(resultCount / 24))
+
+        // Если после удаления последней записи страница стала пустой,
+        // возвращаемся на предыдущую существующую страницу.
+        if (page > lastPage) {
+          setPage(lastPage)
+          return
+        }
+
+        setRows(resultRows)
+        setTotalCount(resultCount)
+      } catch (err) {
+        if (active) {
+          setError(err.message)
+          setRows([])
+          setTotalCount(0)
+        }
+      } finally {
+        if (active) {
+          setLoadingData(false)
+        }
+      }
+    }
+
+    loadCurrentPage()
+
+    return () => {
+      active = false
+    }
+  }, [token, activeEntity, page, search, refreshKey])
 
   useEffect(() => {
     if (token) {
@@ -234,8 +340,26 @@ function App() {
     localStorage.removeItem('company_username')
     setToken('')
     setData(EMPTY_DATA)
+    setEntityCounts(EMPTY_COUNTS)
+    setRows([])
+    setTotalCount(0)
+    setPage(1)
+    setSearch('')
     setError('')
     setNotice('')
+  }
+
+  function changeEntity(key) {
+    setActiveEntity(key)
+    setPage(1)
+    setSearch('')
+    setError('')
+    setNotice('')
+  }
+
+  function handleSearchChange(value) {
+    setSearch(value)
+    setPage(1)
   }
 
   function openCreate() {
@@ -279,6 +403,7 @@ function App() {
       }
 
       await loadData()
+      setRefreshKey(value => value + 1)
       setNotice('Запись успешно удалена')
     } catch (err) {
       setError(err.message)
@@ -335,6 +460,7 @@ function App() {
       }
 
       await loadData()
+      setRefreshKey(value => value + 1)
       setModalOpen(false)
       setNotice(editing ? 'Изменения сохранены' : 'Запись добавлена')
     } catch (err) {
@@ -344,18 +470,25 @@ function App() {
     }
   }
 
+  async function refreshAll() {
+    try {
+      setError('')
+      await loadData()
+      setRefreshKey(value => value + 1)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   const entity = ENTITIES[activeEntity]
   const Icon = entity.icon
 
-  const rows = data[activeEntity] || []
-  const filteredRows = rows.filter(item =>
-    JSON.stringify(item).toLowerCase().includes(search.toLowerCase())
-  )
-
-  const totalRecords = Object.values(data).reduce(
-    (total, list) => total + list.length,
+  const totalRecords = Object.values(entityCounts).reduce(
+    (total, count) => total + count,
     0
   )
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / 24))
 
   function renderCell(key, item) {
     if (key === 'full_name') {
@@ -363,11 +496,15 @@ function App() {
     }
 
     if (key === 'service') {
-      return data.services.find(row => row.id === item.service)?.title || '—'
+      return (
+        data.services.find(row => row.id === item.service)?.title || '—'
+      )
     }
 
     if (key === 'client') {
-      return data.clients.find(row => row.id === item.client)?.company_name || '—'
+      return (
+        data.clients.find(row => row.id === item.client)?.company_name || '—'
+      )
     }
 
     if (key === 'budget') {
@@ -384,6 +521,7 @@ function App() {
 
     if (['is_active', 'is_completed', 'is_published'].includes(key)) {
       const active = Boolean(item[key])
+
       return (
         <span className={`status ${active ? 'status-active' : 'status-inactive'}`}>
           {active ? 'Активно' : 'Неактивно'}
@@ -464,7 +602,7 @@ function App() {
 
         <button
           className="nav-item"
-          onClick={() => setActiveEntity('services')}
+          onClick={() => changeEntity('services')}
         >
           <LayoutDashboard size={18} />
           Обзор и данные
@@ -474,20 +612,16 @@ function App() {
 
         {Object.entries(ENTITIES).map(([key, item]) => {
           const NavIcon = item.icon
+
           return (
             <button
               key={key}
               className={`nav-item ${activeEntity === key ? 'nav-active' : ''}`}
-              onClick={() => {
-                setActiveEntity(key)
-                setSearch('')
-                setError('')
-                setNotice('')
-              }}
+              onClick={() => changeEntity(key)}
             >
               <NavIcon size={18} />
               {item.label}
-              <span className="nav-count">{data[key].length}</span>
+              <span className="nav-count">{entityCounts[key]}</span>
             </button>
           )
         })}
@@ -499,7 +633,11 @@ function App() {
               <strong>{username}</strong>
               <span>Администратор</span>
             </div>
-            <button className="icon-button logout-button" onClick={handleLogout} title="Выйти">
+            <button
+              className="icon-button logout-button"
+              onClick={handleLogout}
+              title="Выйти"
+            >
               <LogOut size={17} />
             </button>
           </div>
@@ -515,7 +653,11 @@ function App() {
 
           <div className="topbar-right">
             <span className="connection"><i /> API подключён</span>
-            <button className="icon-button" onClick={() => loadData()} title="Обновить">
+            <button
+              className="icon-button"
+              onClick={refreshAll}
+              title="Обновить"
+            >
               <RefreshCw size={18} />
             </button>
           </div>
@@ -538,17 +680,17 @@ function App() {
           </div>
           <div className="stat-card">
             <span>Услуги</span>
-            <strong>{data.services.length}</strong>
+            <strong>{entityCounts.services}</strong>
             <small>Записи каталога</small>
           </div>
           <div className="stat-card">
             <span>Проекты</span>
-            <strong>{data.projects.length}</strong>
+            <strong>{entityCounts.projects}</strong>
             <small>Проекты компании</small>
           </div>
           <div className="stat-card">
             <span>Клиенты</span>
-            <strong>{data.clients.length}</strong>
+            <strong>{entityCounts.clients}</strong>
             <small>Клиентская база</small>
           </div>
         </section>
@@ -574,11 +716,12 @@ function App() {
               <input
                 placeholder="Поиск по записям..."
                 value={search}
-                onChange={event => setSearch(event.target.value)}
+                onChange={event => handleSearchChange(event.target.value)}
               />
             </div>
+
             <span className="record-count">
-              Найдено: <strong>{filteredRows.length}</strong>
+              Найдено: <strong>{totalCount}</strong>
             </span>
           </div>
 
@@ -607,13 +750,18 @@ function App() {
                   <th className="actions-column">Действия</th>
                 </tr>
               </thead>
+
               <tbody>
-                {filteredRows.map(item => (
+                {!loadingData && rows.map(item => (
                   <tr key={item.id}>
                     <td className="id-column">#{item.id}</td>
+
                     {entity.columns.map(column => (
-                      <td key={column.key}>{renderCell(column.key, item)}</td>
+                      <td key={column.key}>
+                        {renderCell(column.key, item)}
+                      </td>
                     ))}
+
                     <td>
                       <div className="actions">
                         <button
@@ -623,6 +771,7 @@ function App() {
                         >
                           <Pencil size={16} />
                         </button>
+
                         <button
                           className="action-button delete-action"
                           onClick={() => deleteItem(item)}
@@ -637,7 +786,14 @@ function App() {
               </tbody>
             </table>
 
-            {filteredRows.length === 0 && (
+            {loadingData && (
+              <div className="empty-state">
+                <RefreshCw size={25} />
+                <strong>Загрузка данных...</strong>
+              </div>
+            )}
+
+            {!loadingData && rows.length === 0 && (
               <div className="empty-state">
                 <Search size={30} />
                 <strong>Записи не найдены</strong>
@@ -648,8 +804,50 @@ function App() {
 
           <div className="table-footer">
             <span>Раздел: {entity.label}</span>
-            <span>Записей: {filteredRows.length}</span>
+            <span>
+              На странице: {rows.length} · Всего найдено: {totalCount}
+            </span>
           </div>
+
+          {totalPages > 1 && (
+            <div className="service-pagination moderation-pagination">
+              <button
+                type="button"
+                className="pagination-button"
+                disabled={page === 1 || loadingData}
+                onClick={() => setPage(current => current - 1)}
+              >
+                Назад
+              </button>
+
+              {Array.from(
+                { length: totalPages },
+                (_, index) => index + 1
+              ).map(pageNumber => (
+                <button
+                  type="button"
+                  key={pageNumber}
+                  className={`pagination-button ${
+                    page === pageNumber ? 'active' : ''
+                  }`}
+                  disabled={loadingData}
+                  aria-current={page === pageNumber ? 'page' : undefined}
+                  onClick={() => setPage(pageNumber)}
+                >
+                  {pageNumber}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                className="pagination-button"
+                disabled={page === totalPages || loadingData}
+                onClick={() => setPage(current => current + 1)}
+              >
+                Далее
+              </button>
+            </div>
+          )}
         </section>
 
         <footer className="page-footer">
@@ -659,17 +857,30 @@ function App() {
       </main>
 
       {modalOpen && (
-        <div className="modal-backdrop" onMouseDown={event => {
-          if (event.target === event.currentTarget) setModalOpen(false)
-        }}>
+        <div
+          className="modal-backdrop"
+          onMouseDown={event => {
+            if (event.target === event.currentTarget) {
+              setModalOpen(false)
+            }
+          }}
+        >
           <div className="modal-card">
             <div className="modal-heading">
               <div>
                 <div className="eyebrow">УПРАВЛЕНИЕ ЗАПИСЯМИ</div>
                 <h2>{editing ? 'Редактирование записи' : 'Новая запись'}</h2>
-                <p>{editing ? `Изменение записи №${editing.id}` : `Добавление: ${entity.singular}`}</p>
+                <p>
+                  {editing
+                    ? `Изменение записи №${editing.id}`
+                    : `Добавление: ${entity.singular}`}
+                </p>
               </div>
-              <button className="icon-button" onClick={() => setModalOpen(false)}>
+
+              <button
+                className="icon-button"
+                onClick={() => setModalOpen(false)}
+              >
                 <X size={20} />
               </button>
             </div>
@@ -696,6 +907,7 @@ function App() {
                     ) : (
                       <>
                         {field.label}
+
                         {field.type === 'textarea' ? (
                           <textarea
                             value={formValues[field.name] ?? ''}
@@ -726,12 +938,18 @@ function App() {
                         ) : (
                           <input
                             type={field.type}
-                            value={field.type === 'file' ? undefined : formValues[field.name] ?? ''}
+                            value={
+                              field.type === 'file'
+                                ? undefined
+                                : formValues[field.name] ?? ''
+                            }
                             required={field.required}
                             step={field.step}
                             min={field.min}
                             max={field.max}
-                            accept={field.type === 'file' ? 'image/*' : undefined}
+                            accept={
+                              field.type === 'file' ? 'image/*' : undefined
+                            }
                             onChange={event => setFormValues({
                               ...formValues,
                               [field.name]: field.type === 'file'
@@ -756,6 +974,7 @@ function App() {
                 >
                   Отмена
                 </button>
+
                 <button className="primary-button" disabled={saving}>
                   <CheckCircle2 size={17} />
                   {saving ? 'Сохранение...' : 'Сохранить'}

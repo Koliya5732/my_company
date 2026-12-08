@@ -2,19 +2,34 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
-function useApiList(endpoint) {
+// Загрузка данных из Django API с поиском и пагинацией.
+function usePaginatedApiList(endpoint, page, search) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [totalCount, setTotalCount] = useState(0)
 
   useEffect(() => {
     let active = true
 
     async function load() {
       try {
-        const response = await fetch(endpoint, {
-          headers: { Accept: 'application/json' },
-        })
+        setLoading(true)
+        setError('')
+
+        const params = new URLSearchParams()
+        params.set('page', String(page))
+
+        if (search.trim()) {
+          params.set('search', search.trim())
+        }
+
+        const response = await fetch(
+          `${endpoint}?${params.toString()}`,
+          {
+            headers: { Accept: 'application/json' },
+          }
+        )
 
         if (!response.ok) {
           throw new Error(`Ошибка сервера: ${response.status}`)
@@ -22,13 +37,28 @@ function useApiList(endpoint) {
 
         const data = await response.json()
 
+        const results = Array.isArray(data)
+          ? data
+          : data.results || []
+
         if (active) {
-          setItems(Array.isArray(data) ? data : data.results || [])
+          setItems(results)
+          setTotalCount(
+            Array.isArray(data)
+              ? data.length
+              : Number(data.count ?? results.length)
+          )
         }
       } catch (err) {
-        if (active) setError(err.message)
+        if (active) {
+          setError(err.message)
+          setItems([])
+          setTotalCount(0)
+        }
       } finally {
-        if (active) setLoading(false)
+        if (active) {
+          setLoading(false)
+        }
       }
     }
 
@@ -37,9 +67,9 @@ function useApiList(endpoint) {
     return () => {
       active = false
     }
-  }, [endpoint])
+  }, [endpoint, page, search])
 
-  return { items, loading, error }
+  return { items, loading, error, totalCount }
 }
 
 function PageIntro({ title, children }) {
@@ -61,6 +91,50 @@ function ApiStatus({ loading, error }) {
   }
 
   return null
+}
+
+// Общая пагинация для списков.
+function Pagination({ page, totalPages, onPageChange, label }) {
+  if (totalPages <= 1) return null
+
+  return (
+    <nav className="service-pagination" aria-label={label}>
+      <button
+        type="button"
+        className="pagination-button"
+        disabled={page === 1}
+        onClick={() => onPageChange(page - 1)}
+      >
+        Назад
+      </button>
+
+      {Array.from(
+        { length: totalPages },
+        (_, index) => index + 1
+      ).map(pageNumber => (
+        <button
+          type="button"
+          key={pageNumber}
+          className={`pagination-button ${
+            page === pageNumber ? 'active' : ''
+          }`}
+          aria-current={page === pageNumber ? 'page' : undefined}
+          onClick={() => onPageChange(pageNumber)}
+        >
+          {pageNumber}
+        </button>
+      ))}
+
+      <button
+        type="button"
+        className="pagination-button"
+        disabled={page === totalPages}
+        onClick={() => onPageChange(page + 1)}
+      >
+        Далее
+      </button>
+    </nav>
+  )
 }
 
 export function HomePage() {
@@ -161,7 +235,7 @@ export function NewsPage() {
       </PageIntro>
 
       <div className="news-list">
-        {news.map((item) => (
+        {news.map(item => (
           <article className="news-item" key={item.title}>
             <div className="news-date">{item.date}</div>
             <h2>{item.title}</h2>
@@ -173,8 +247,20 @@ export function NewsPage() {
   )
 }
 
+// Руководство: поиск сотрудников и пагинация.
 export function ManagementPage() {
-  const { items, loading, error } = useApiList('/api/employees/')
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+
+  const { items, loading, error, totalCount } =
+    usePaginatedApiList('/api/employees/', page, search)
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / 24))
+
+  function handleSearch(value) {
+    setSearch(value)
+    setPage(1)
+  }
 
   return (
     <>
@@ -183,32 +269,54 @@ export function ManagementPage() {
         организацию работы и достижение поставленных целей.
       </PageIntro>
 
+      <div className="catalog-toolbar">
+        <input
+          type="search"
+          className="catalog-search"
+          placeholder="Поиск сотрудников по имени, фамилии или должности..."
+          value={search}
+          onChange={event => handleSearch(event.target.value)}
+        />
+
+        <span>Найдено сотрудников: {totalCount}</span>
+      </div>
+
       <ApiStatus loading={loading} error={error} />
 
       {!loading && !error && (
-        <div className="management-grid">
-          {items.map((employee) => {
-            const fullName = `${employee.first_name} ${employee.last_name}`
+        <>
+          <div className="management-grid">
+            {items.map(employee => {
+              const fullName = `${employee.first_name} ${employee.last_name}`
 
-            return (
-              <article className="manager-card" key={employee.id}>
-                <div className="manager-avatar">
-                  {employee.first_name?.[0]}
-                  {employee.last_name?.[0]}
-                </div>
+              return (
+                <article className="manager-card" key={employee.id}>
+                  <div className="manager-avatar">
+                    {employee.first_name?.[0]}
+                    {employee.last_name?.[0]}
+                  </div>
 
-                <h2>{fullName}</h2>
-                <div className="manager-position">
-                  {employee.position}
-                </div>
-              </article>
-            )
-          })}
+                  <h2>{fullName}</h2>
 
-          {items.length === 0 && (
-            <p>Пока нет сотрудников для отображения.</p>
-          )}
-        </div>
+                  <div className="manager-position">
+                    {employee.position}
+                  </div>
+                </article>
+              )
+            })}
+
+            {items.length === 0 && (
+              <p>Сотрудники не найдены.</p>
+            )}
+          </div>
+
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Страницы сотрудников"
+          />
+        </>
       )}
     </>
   )
@@ -268,62 +376,20 @@ export function AboutPage() {
   )
 }
 
+// Услуги: поиск по названию и описанию, пагинация.
 export function ServicesPage() {
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [page, setPage] = useState(1)
-  const [totalCount, setTotalCount] = useState(0)
+  const [search, setSearch] = useState('')
 
-  useEffect(() => {
-    let active = true
+  const { items, loading, error, totalCount } =
+    usePaginatedApiList('/api/services/', page, search)
 
-    async function loadServices() {
-      try {
-        setLoading(true)
-        setError('')
+  const totalPages = Math.max(1, Math.ceil(totalCount / 24))
 
-        const response = await fetch(`/api/services/?page=${page}`, {
-          headers: { Accept: 'application/json' },
-        })
-
-        if (!response.ok) {
-          throw new Error(`Ошибка сервера: ${response.status}`)
-        }
-
-        const data = await response.json()
-
-        const results = Array.isArray(data)
-          ? data
-          : data.results || []
-
-        if (active) {
-          setItems(results)
-          setTotalCount(
-            Array.isArray(data)
-              ? data.length
-              : Number(data.count ?? results.length)
-          )
-        }
-      } catch (err) {
-        if (active) {
-          setError(err.message)
-        }
-      } finally {
-        if (active) {
-          setLoading(false)
-        }
-      }
-    }
-
-    loadServices()
-
-    return () => {
-      active = false
-    }
-  }, [page])
-
-  const totalPages = Math.ceil(totalCount / 24)
+  function handleSearch(value) {
+    setSearch(value)
+    setPage(1)
+  }
 
   return (
     <>
@@ -332,16 +398,28 @@ export function ServicesPage() {
         реализации проектов и поддержки клиентов.
       </PageIntro>
 
+      <div className="catalog-toolbar">
+        <input
+          type="search"
+          className="catalog-search"
+          placeholder="Поиск услуг по названию или описанию..."
+          value={search}
+          onChange={event => handleSearch(event.target.value)}
+        />
+
+        <span>Найдено услуг: {totalCount}</span>
+      </div>
+
       <ApiStatus loading={loading} error={error} />
 
       {!loading && !error && (
         <>
           <div className="services-count">
-            Всего услуг: {totalCount}. Страница {page} из {totalPages || 1}.
+            Всего услуг: {totalCount}. Страница {page} из {totalPages}.
           </div>
 
           <div className="services-grid">
-            {items.map((service) => (
+            {items.map(service => (
               <article className="service-card" key={service.id}>
                 {service.image ? (
                   <img
@@ -363,48 +441,16 @@ export function ServicesPage() {
             ))}
 
             {items.length === 0 && (
-              <p>Сейчас нет доступных услуг.</p>
+              <p>Услуги не найдены.</p>
             )}
           </div>
 
-          {totalPages > 1 && (
-            <nav className="service-pagination" aria-label="Страницы услуг">
-              <button
-                type="button"
-                className="pagination-button"
-                disabled={page === 1}
-                onClick={() => setPage((previous) => previous - 1)}
-              >
-                Назад
-              </button>
-
-              {Array.from(
-                { length: totalPages },
-                (_, index) => index + 1
-              ).map((pageNumber) => (
-                <button
-                  type="button"
-                  key={pageNumber}
-                  className={`pagination-button ${
-                    page === pageNumber ? 'active' : ''
-                  }`}
-                  aria-current={page === pageNumber ? 'page' : undefined}
-                  onClick={() => setPage(pageNumber)}
-                >
-                  {pageNumber}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                className="pagination-button"
-                disabled={page === totalPages}
-                onClick={() => setPage((previous) => previous + 1)}
-              >
-                Далее
-              </button>
-            </nav>
-          )}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            label="Страницы услуг"
+          />
         </>
       )}
 
@@ -432,12 +478,12 @@ export function ContactsPage() {
   function handleChange(event) {
     const { name, value } = event.target
 
-    setForm((previous) => ({
+    setForm(previous => ({
       ...previous,
       [name]: value,
     }))
 
-    setErrors((previous) => ({
+    setErrors(previous => ({
       ...previous,
       [name]: '',
     }))

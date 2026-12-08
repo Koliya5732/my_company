@@ -30,33 +30,56 @@ class IsAdminOrReadOnly(BasePermission):
         )
 
 
-class ServicePagination(PageNumberPagination):
+class ApiPagination(PageNumberPagination):
     page_size = 24
 
 
 class ServiceViewSet(viewsets.ModelViewSet):
     queryset = Service.objects.all().order_by('id')
     serializer_class = ServiceSerializer
-    pagination_class = ServicePagination
+    pagination_class = ApiPagination
     permission_classes = [IsAdminOrReadOnly]
+    search_fields = ['title', 'description']
 
 
 class ProjectViewSet(viewsets.ModelViewSet):
     queryset = Project.objects.all()
     serializer_class = ProjectSerializer
+    pagination_class = ApiPagination
+    search_fields = ['title', 'description', 'service__title']
 
 
 class EmployeeViewSet(viewsets.ModelViewSet):
     queryset = Employee.objects.all()
     serializer_class = EmployeeSerializer
+    pagination_class = ApiPagination
     permission_classes = [IsAdminOrReadOnly]
+    search_fields = [
+        'first_name',
+        'last_name',
+        'position',
+        'email',
+    ]
 
 
 class ClientViewSet(viewsets.ModelViewSet):
     queryset = Client.objects.all()
     serializer_class = ClientSerializer
+    pagination_class = ApiPagination
+    search_fields = [
+        'company_name',
+        'contact_name',
+        'email',
+        'phone',
+    ]
 
 
 class ReviewViewSet(viewsets.ModelViewSet):
     queryset = Review.objects.all()
     serializer_class = ReviewSerializer
+    pagination_class = ApiPagination
+    search_fields = [
+        'text',
+        'client__company_name',
+        'client__contact_name',
+    ]
